@@ -1,0 +1,124 @@
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030303);
+
+const camera = new THREE.PerspectiveCamera(
+  45,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+camera.position.set(0, 0, 8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x030303);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+const goldLight = new THREE.PointLight(0xffc94a, 90);
+goldLight.position.set(0, 3, 5);
+scene.add(goldLight);
+
+const butterfly = new THREE.Group();
+scene.add(butterfly);
+
+const gold = new THREE.MeshStandardMaterial({
+  color: 0xffc94a,
+  metalness: 0.85,
+  roughness: 0.23,
+  side: THREE.DoubleSide,
+  emissive: 0x5c3500,
+  emissiveIntensity: 0.35
+});
+
+function createWing(side, upper) {
+  const shape = new THREE.Shape();
+
+  shape.moveTo(0, 0);
+
+  if (upper) {
+    shape.bezierCurveTo(
+      side * 0.8, 1.8,
+      side * 2.1, 2.1,
+      side * 2.25, 0.9
+    );
+    shape.bezierCurveTo(
+      side * 2.2, 0.3,
+      side * 0.8, 0.15,
+      0, 0
+    );
+  } else {
+    shape.bezierCurveTo(
+      side * 0.9, -0.5,
+      side * 1.8, -1.5,
+      side * 1.55, -1.8
+    );
+    shape.bezierCurveTo(
+      side * 0.8, -2.0,
+      side * 0.35, -0.8,
+      0, 0
+    );
+  }
+
+  const geometry = new THREE.ShapeGeometry(shape, 32);
+  const wing = new THREE.Mesh(geometry, gold);
+
+  butterfly.add(wing);
+
+  const edges = new THREE.EdgesGeometry(geometry);
+  const lines = new THREE.LineSegments(
+    edges,
+    new THREE.LineBasicMaterial({
+      color: 0xffe6a0,
+      transparent: true,
+      opacity: 0.85
+    })
+  );
+  butterfly.add(lines);
+
+  return wing;
+}
+
+const wings = [];
+
+for (const side of [-1, 1]) {
+  wings.push(createWing(side, true));
+  wings.push(createWing(side, false));
+}
+
+const body = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.055, 0.085, 1.7, 16),
+  gold
+);
+body.rotation.z = Math.PI / 2;
+body.scale.set(1, 1, 1);
+butterfly.add(body);
+
+function animate(time) {
+  requestAnimationFrame(animate);
+
+  const flap = Math.sin(time * 0.004) * 0.38;
+
+  wings[0].rotation.y = flap;
+  wings[2].rotation.y = flap;
+  wings[1].rotation.y = -flap;
+  wings[3].rotation.y = -flap;
+
+  butterfly.rotation.y = Math.sin(time * 0.0007) * 0.18;
+  butterfly.rotation.z = Math.sin(time * 0.0008) * 0.04;
+
+  renderer.render(scene, camera);
+}
+
+animate(0);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
